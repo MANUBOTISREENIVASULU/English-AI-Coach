@@ -1,0 +1,25 @@
+Stage 6A - Registration and Login
+=================================
+
+1. Back up backend/main.py, frontend/index.html, and requirements.txt.
+2. Replace those three files with the versions in this package.
+3. Add a strong random AUTH_SECRET to the existing project-root .env file.
+   Example generation command in PowerShell:
+       python -c "import secrets; print(secrets.token_urlsafe(48))"
+   Copy the generated value into .env like this:
+       AUTH_SECRET=PASTE_GENERATED_VALUE_HERE
+   Keep your existing GROQ_API_KEY line. Do not share .env or commit it.
+4. Install:
+       python -m pip install -r requirements.txt
+5. Run:
+       python -m uvicorn backend.main:app --reload
+6. Open http://127.0.0.1:8000 and create your account.
+
+Notes:
+- Existing Stage 5 SQLite data is preserved.
+- Existing sessions remain in the database but are unassigned (user_id is NULL).
+  New sessions are associated with the signed-in account.
+- This stage uses SQLite. PostgreSQL migration is Stage 6B.
+- JWT tokens are stored in browser localStorage for this local development stage.
+  For a public production deployment, use HTTPS and review the authentication
+  storage approach, CSRF protections, rate limiting, and account recovery.

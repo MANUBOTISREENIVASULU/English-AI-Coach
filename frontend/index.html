@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English AI Coach</title>
+    <style>
+
+        :root {
+            color-scheme: dark;
+            --page: #0b1220;
+            --panel: rgba(19, 31, 51, 0.92);
+            --panel-soft: #17263d;
+            --panel-raised: #20334f;
+            --border: rgba(148, 163, 184, 0.18);
+            --text: #edf4ff;
+            --muted: #9fb0c8;
+            --primary: #6d9cff;
+            --primary-strong: #3976f6;
+            --success: #48d6a0;
+            --danger: #ff9b9b;
+            --shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+        }
+
+        * { box-sizing: border-box; }
+
+        [hidden] { display: none !important; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 1px 18px 40px;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(ellipse at 12% 0%, rgba(57, 118, 246, 0.19), transparent 34rem),
+                radial-gradient(ellipse at 90% 18%, rgba(72, 214, 160, 0.09), transparent 30rem),
+                var(--page);
+        }
+
+        .container {
+            width: min(100%, 980px);
+            margin: 38px auto;
+            padding: 0;
+        }
+
+        header {
+            text-align: center;
+            margin: 0 auto 26px;
+        }
+
+        header h1 {
+            margin: 0 0 9px;
+            color: #dce9ff;
+            font-size: clamp(2rem, 5vw, 2.8rem);
+            font-weight: 800;
+            letter-spacing: -0.055em;
+        }
+
+        header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 1rem;
+        }
+
+        .chat-box, .auth-panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+        }
+
+        .chat-box { padding: clamp(16px, 3vw, 28px); }
+
+        .mode-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 14px;
+            background: rgba(8, 17, 32, 0.58);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+        }
+
+        .mode-area label {
+            color: #cbd9ed;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        select, input {
+            min-width: 0;
+            padding: 13px 15px;
+            border: 1px solid rgba(148, 163, 184, 0.26);
+            border-radius: 12px;
+            background: #101d31;
+            color: var(--text);
+            font: inherit;
+            font-size: 0.96rem;
+            outline: none;
+            transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+        }
+
+        select { flex: 1; }
+
+        input::placeholder { color: #7f91aa; }
+
+        select:focus, input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(109, 156, 255, 0.16);
+        }
+
+        #messages {
+            height: 420px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 20px 6px;
+            margin-top: 10px;
+            scrollbar-color: #405675 transparent;
+        }
+
+        .message {
+            max-width: min(86%, 720px);
+            padding: 14px 17px;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 18px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            box-shadow: 0 7px 18px rgba(0, 0, 0, 0.12);
+        }
+
+        .user {
+            align-self: flex-end;
+            color: #fff;
+            background: linear-gradient(135deg, #3976f6, #5b8ff8);
+            border-bottom-right-radius: 6px;
+        }
+
+        .ai {
+            align-self: flex-start;
+            color: #e5edf9;
+            background: #1c2c44;
+            border-bottom-left-radius: 6px;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 11px;
+            margin-top: 8px;
+            padding: 10px;
+            background: rgba(8, 17, 32, 0.68);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+        }
+
+        .input-area input {
+            flex: 1;
+            background: transparent;
+            border-color: transparent;
+        }
+
+        .input-area input:focus {
+            border-color: transparent;
+            box-shadow: none;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary-strong), #5b8ff8);
+            color: white;
+            font: inherit;
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform .18s ease, filter .18s ease, box-shadow .18s ease;
+        }
+
+        button:hover:not(:disabled) {
+            filter: brightness(1.09);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(57, 118, 246, 0.2);
+        }
+
+        button:active:not(:disabled) { transform: translateY(0); }
+        button:focus-visible { outline: 3px solid rgba(109, 156, 255, .45); outline-offset: 2px; }
+        button.secondary {
+            background: #263a56;
+            border-color: rgba(148, 163, 184, 0.16);
+            color: #e6eefb;
+        }
+        button:disabled { opacity: .48; cursor: not-allowed; }
+
+        .voice-panel, .dashboard {
+            margin-top: 20px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: linear-gradient(145deg, rgba(27, 44, 68, .94), rgba(18, 31, 50, .94));
+        }
+
+        .voice-panel h2, .dashboard h2 {
+            margin: 0 0 10px;
+            font-size: 1.18rem;
+            letter-spacing: -0.02em;
+        }
+
+        .voice-panel .hint { max-width: 760px; line-height: 1.65; }
+
+        .voice-actions, .toolbar, .auth-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status {
+            margin-top: 13px;
+            color: var(--muted);
+            font-size: .88rem;
+            line-height: 1.5;
+        }
+
+        .voice-result {
+            margin-top: 13px;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: #0d192b;
+            white-space: pre-wrap;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
+        }
+
+        audio { width: 100%; margin-top: 14px; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .stat {
+            min-width: 0;
+            padding: 17px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: #101d31;
+            color: var(--muted);
+            font-size: .9rem;
+        }
+
+        .stat strong {
+            display: block;
+            margin-top: 8px;
+            color: #a9c6ff;
+            font-size: 1.8rem;
+            letter-spacing: -0.04em;
+        }
+
+        .history-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+
+        .history-item {
+            width: 100%;
+            padding: 15px 17px;
+            text-align: left;
+            background: #20334f;
+            border: 1px solid var(--border);
+        }
+
+        .history-item small {
+            display: block;
+            margin-top: 6px;
+            color: #b3c2d8;
+            font-weight: 400;
+            line-height: 1.5;
+        }
+
+        .dashboard[hidden] { display: none !important; }
+        .hint { color: var(--muted); font-size: .9rem; line-height: 1.55; }
+
+        .auth-panel {
+            width: min(100%, 470px);
+            margin: 34px auto;
+            padding: clamp(22px, 4vw, 32px);
+        }
+
+        .auth-panel h2 {
+            margin: 0 0 8px;
+            color: #dce9ff;
+            font-size: 1.55rem;
+            letter-spacing: -0.035em;
+        }
+
+        .auth-panel form { display: grid; gap: 13px; margin-top: 20px; }
+        .auth-panel input { width: 100%; }
+        .auth-actions button { flex: 1; }
+        .auth-error { min-height: 20px; color: var(--danger); font-size: .88rem; }
+
+        .account-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+            color: #cbd9ed;
+        }
+
+        .toolbar { margin-top: 14px; }
+        #status { padding: 2px 2px 0; }
+
+        @media (max-width: 640px) {
+            body { padding: 1px 10px 24px; }
+            .container { margin: 24px auto; }
+            header { margin-bottom: 20px; }
+            .chat-box { border-radius: 18px; }
+            .mode-area { align-items: stretch; }
+            .mode-area label { width: 100%; }
+            .mode-area select { flex-basis: 100%; width: 100%; }
+            #messages { height: 48vh; min-height: 270px; padding: 14px 2px; }
+            .message { max-width: 94%; }
+            .input-area { flex-wrap: wrap; }
+            .input-area input { flex-basis: 100%; width: 100%; }
+            .input-area button { width: 100%; }
+            .voice-actions button, .toolbar button { flex: 1 1 100%; }
+            .stats { grid-template-columns: 1fr; }
+            .stat { padding: 14px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+        }
+
+    </style>
+</head>
+<body>
+<main class="container">
+    <header>
+        <h1>🎓 English AI Coach</h1>
+        <p>Your personal English teacher and interview trainer</p>
+    </header>
+
+
+    <section class="auth-panel" id="auth-panel">
+        <h2 id="auth-title">Welcome back</h2>
+        <p class="hint" id="auth-description">Log in to save and access your personal English practice history.</p>
+        <form id="auth-form">
+            <input id="auth-name" type="text" placeholder="Your name (for registration)" maxlength="60" autocomplete="name">
+            <input id="auth-email" type="email" placeholder="Email address" maxlength="254" autocomplete="email" required>
+            <input id="auth-password" type="password" placeholder="Password (at least 8 characters)" minlength="8" maxlength="128" autocomplete="current-password" required>
+            <div class="auth-actions">
+                <button type="submit" id="auth-submit">Log in</button>
+                <button type="button" class="secondary" id="register-toggle">Create account</button>
+            </div>
+        </form>
+        <p class="auth-error" id="auth-error" role="alert"></p>
+    </section>
+
+    <section class="chat-box" id="app-panel" hidden>
+        <div class="mode-area">
+            <label for="practice-mode">Practice mode</label>
+            <select id="practice-mode">
+                <option value="general">General conversation</option>
+                <option value="grammar">Grammar Coach</option>
+                <option value="daily">Daily Speaking Practice</option>
+                <option value="hr">HR Interview Simulator</option>
+                <option value="technical">Python Technical Interview</option>
+            </select>
+            <label for="technical-level" id="level-label" hidden>Candidate level</label>
+            <select id="technical-level" hidden>
+                <option value="fresher">Fresher / Entry-level</option>
+                <option value="two_years">Around 2 years experience</option>
+                <option value="advanced">Advanced / Experienced</option>
+            </select>
+        </div>
+
+        <div id="messages" aria-live="polite">
+            <div class="message ai">Hello! 👋 I'm your personal English coach.
+
+Choose Grammar Coach for sentence corrections, Daily Speaking Practice for guided real-life conversations, HR Interview Simulator for HR rounds, Python Technical Interview for coding and technical questions, or General Conversation for free chat.
+
+Tell me what you would like to practise!</div>
+        </div>
+
+        <form class="input-area" id="chat-form">
+            <input id="user-input" type="text"
+                   placeholder="Type your message in English..."
+                   maxlength="2000" autocomplete="off" required>
+            <button id="send-button" type="submit">Send</button>
+        </form>
+
+        <section class="voice-panel">
+            <h2>🎙️ Speaking practice</h2>
+            <p class="hint">Record a short answer. Groq Whisper converts it to text, then your selected coach mode responds and your browser reads the answer aloud.</p>
+            <div class="voice-actions">
+                <button type="button" id="record-btn">🎤 Start recording</button>
+                <button type="button" class="secondary" id="stop-btn" disabled>⏹ Stop recording</button>
+            </div>
+            <p class="status" id="record-status">Ready to practise.</p>
+            <div class="voice-result" id="voice-transcript" hidden></div>
+            <div class="voice-result" id="voice-reply" hidden></div>
+            <audio id="recording-audio" controls hidden></audio>
+        </section>
+
+        <div class="account-bar">
+            <span id="account-greeting">Signed in</span>
+            <button type="button" class="secondary" id="logout-btn">Log out</button>
+        </div>
+        <div class="toolbar">
+            <button type="button" class="secondary" id="history-btn">📚 Conversation history</button>
+            <button type="button" class="secondary" id="progress-btn">📈 My progress</button>
+            <button type="button" class="secondary" id="new-session-btn">＋ New practice</button>
+        </div>
+        <section class="dashboard" id="dashboard" hidden aria-live="polite"></section>
+        <div class="status" id="status">● AI Coach is ready</div>
+    </section>
+</main>
+
+<script>
+
+    // Attach the current bearer token to protected API calls.
+    let authToken = localStorage.getItem("englishCoachToken");
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (resource, options = {}) => {
+        const url = typeof resource === "string" ? resource : resource.url;
+        const headers = new Headers(options.headers || (resource instanceof Request ? resource.headers : undefined));
+        if (authToken && url.startsWith("/api/")) headers.set("Authorization", `Bearer ${authToken}`);
+        return originalFetch(resource, { ...options, headers });
+    };
+
+    const authPanel = document.getElementById("auth-panel");
+    const appPanel = document.getElementById("app-panel");
+    const authForm = document.getElementById("auth-form");
+    const authName = document.getElementById("auth-name");
+    const authEmail = document.getElementById("auth-email");
+    const authPassword = document.getElementById("auth-password");
+    const authTitle = document.getElementById("auth-title");
+    const authDescription = document.getElementById("auth-description");
+    const authSubmit = document.getElementById("auth-submit");
+    const authError = document.getElementById("auth-error");
+    let registering = false;
+
+    document.getElementById("register-toggle").addEventListener("click", () => {
+        registering = !registering;
+        authTitle.textContent = registering ? "Create your account" : "Welcome back";
+        authDescription.textContent = registering
+            ? "Create an account to keep your practice and progress private."
+            : "Log in to continue your English practice.";
+        authName.hidden = !registering;
+        authName.required = registering;
+        authPassword.autocomplete = registering ? "new-password" : "current-password";
+        authSubmit.textContent = registering ? "Create account" : "Log in";
+        document.getElementById("register-toggle").textContent = registering ? "I already have an account" : "Create account";
+        authError.textContent = "";
+    });
+
+    async function enterApp(user) {
+        authPanel.hidden = true;
+        appPanel.hidden = false;
+        document.getElementById("account-greeting").textContent = `Hello, ${user.display_name}`;
+        authError.textContent = "";
+    }
+
+    authForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        authSubmit.disabled = true;
+        authError.textContent = registering ? "Creating your account..." : "Logging in...";
+        try {
+            const endpoint = registering ? "/api/auth/register" : "/api/auth/login";
+            const payload = {
+                email: authEmail.value.trim(),
+                password: authPassword.value
+            };
+            if (registering) payload.display_name = authName.value.trim();
+            const response = await originalFetch(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || "Authentication failed.");
+            authToken = data.access_token;
+            localStorage.setItem("englishCoachToken", authToken);
+            await enterApp(data.user);
+            authPassword.value = "";
+        } catch (error) {
+            authError.textContent = error.message;
+        } finally {
+            authSubmit.disabled = false;
+        }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+        authToken = null;
+        localStorage.removeItem("englishCoachToken");
+        appPanel.hidden = true;
+        authPanel.hidden = false;
+        authPassword.value = "";
+        authError.textContent = "You have been logged out.";
+    });
+
+    async function restoreLogin() {
+        authName.hidden = true;
+        authName.required = false;
+        if (!authToken) return;
+        try {
+            const response = await fetch("/api/auth/me");
+            if (!response.ok) throw new Error("Login expired");
+            const user = await response.json();
+            await enterApp(user);
+        } catch {
+            authToken = null;
+            localStorage.removeItem("englishCoachToken");
+        }
+    }
+    restoreLogin();
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("user-input");
+    const messages = document.getElementById("messages");
+    const status = document.getElementById("status");
+    const sendButton = document.getElementById("send-button");
+    const modeSelect = document.getElementById("practice-mode");
+    const technicalLevel = document.getElementById("technical-level");
+    const levelLabel = document.getElementById("level-label");
+
+    const recordBtn = document.getElementById("record-btn");
+    const stopBtn = document.getElementById("stop-btn");
+    const recordStatus = document.getElementById("record-status");
+    const transcriptBox = document.getElementById("voice-transcript");
+    const replyBox = document.getElementById("voice-reply");
+    const recordingAudio = document.getElementById("recording-audio");
+
+    let mediaRecorder = null;
+    let microphoneStream = null;
+    let audioChunks = [];
+    let conversationHistory = [];
+    let currentSessionId = null;
+    let currentSessionMode = modeSelect.value;
+
+    async function ensureSession(firstMessage) {
+        if (currentSessionId !== null) return currentSessionId;
+        const response = await fetch("/api/sessions", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mode: modeSelect.value, difficulty: technicalLevel.value, first_message: firstMessage })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not create a saved session.");
+        currentSessionId = data.id;
+        currentSessionMode = modeSelect.value;
+        return currentSessionId;
+    }
+
+    async function saveMessage(role, content, complete = false) {
+        if (currentSessionId === null) return;
+        const response = await fetch(`/api/sessions/${currentSessionId}/messages`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ role, content, complete })
+        });
+        if (!response.ok) throw new Error("Your message could not be saved to history.");
+    }
+
+    function isInterviewComplete(userText, aiText) {
+        const request = /\b(finish|end|stop)\s+(the\s+)?(hr\s+)?(technical\s+)?interview|give\s+(my\s+)?(final\s+)?(interview\s+)?report/i.test(userText);
+        const report = /overall\s+score|performance report|technical interview report/i.test(aiText);
+        return (modeSelect.value === "hr" || modeSelect.value === "technical") && request && report;
+    }
+
+    function addMessage(text, sender) {
+        const message = document.createElement("div");
+        message.className = "message " + sender;
+        message.textContent = text;
+        messages.appendChild(message);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function requestCoachReply(message, mode) {
+        const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                message,
+                mode,
+                difficulty: technicalLevel.value,
+                history: conversationHistory.slice(-20)
+            })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.detail || "The AI request failed.");
+        }
+        return data.reply;
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const userMessage = input.value.trim();
+        if (!userMessage || sendButton.disabled) return;
+
+        const selectedMode = modeSelect.value;
+        addMessage(userMessage, "user");
+        input.value = "";
+        sendButton.disabled = true;
+        status.textContent = "AI Coach is thinking...";
+
+        try {
+            const reply = await requestCoachReply(userMessage, selectedMode);
+            await ensureSession(userMessage);
+            await saveMessage("user", userMessage);
+            await saveMessage("assistant", reply, isInterviewComplete(userMessage, reply));
+            conversationHistory.push(
+                { role: "user", content: userMessage },
+                { role: "assistant", content: reply }
+            );
+            conversationHistory = conversationHistory.slice(-20);
+            addMessage(reply, "ai");
+            status.textContent = "● AI Coach is ready";
+        } catch (error) {
+            addMessage("Sorry, I couldn't connect: " + error.message, "ai");
+            status.textContent = "Connection error";
+        } finally {
+            sendButton.disabled = false;
+            input.focus();
+        }
+    });
+
+    modeSelect.addEventListener("change", () => {
+        conversationHistory = [];
+        currentSessionId = null;
+        currentSessionMode = modeSelect.value;
+        const isTechnical = modeSelect.value === "technical";
+        technicalLevel.hidden = !isTechnical;
+        levelLabel.hidden = !isTechnical;
+        addMessage("Switched practice mode. Your new practice conversation starts here.", "ai");
+    });
+
+    const dashboard = document.getElementById("dashboard");
+
+    function formatDate(value) {
+        return new Date(value).toLocaleString();
+    }
+
+    async function showProgress() {
+        dashboard.hidden = false;
+        dashboard.innerHTML = "<p>Loading your progress...</p>";
+        try {
+            const response = await fetch("/api/progress");
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || "Could not load progress.");
+            const average = data.average_score === null ? "—" : `${data.average_score}/10`;
+            const modes = data.by_mode.length ? data.by_mode.map(item => `<li>${escapeHtml(item.mode)}: ${item.total} session(s)</li>`).join("") : "<li>No practice sessions yet.</li>";
+            dashboard.innerHTML = `<h2>📈 Your learning progress</h2><div class="stats"><div class="stat">Practice sessions<strong>${data.total_sessions}</strong></div><div class="stat">Completed interviews<strong>${data.completed_sessions}</strong></div><div class="stat">Average interview score<strong>${average}</strong></div></div><h3>Practice by mode</h3><ul>${modes}</ul><p class="hint">Scores are collected when an interview report includes an overall score out of 10.</p>`;
+        } catch (error) { dashboard.textContent = error.message; }
+    }
+
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    }
+
+    async function showHistory() {
+        dashboard.hidden = false;
+        dashboard.innerHTML = "<h2>📚 Conversation history</h2><p>Loading saved sessions...</p>";
+        try {
+            const response = await fetch("/api/sessions");
+            const sessions = await response.json();
+            if (!response.ok) throw new Error(sessions.detail || "Could not load history.");
+            dashboard.innerHTML = `<h2>📚 Conversation history</h2><div class="history-list">${sessions.length ? sessions.map(session => `<button class="history-item" data-session-id="${session.id}">${escapeHtml(session.title)}<small>${escapeHtml(session.mode)} · ${formatDate(session.updated_at)} · ${session.message_count} messages${session.score !== null ? ` · Score ${session.score}/10` : ""}</small></button>`).join("") : "<p>No saved conversations yet. Start practising to build your history.</p>"}</div>`;
+            dashboard.querySelectorAll("[data-session-id]").forEach(button => button.addEventListener("click", () => loadSession(Number(button.dataset.sessionId))));
+        } catch (error) { dashboard.textContent = error.message; }
+    }
+
+    async function loadSession(sessionId) {
+        try {
+            const response = await fetch(`/api/sessions/${sessionId}`);
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || "Could not open this conversation.");
+            messages.innerHTML = "";
+            data.messages.forEach(item => addMessage(item.content, item.role === "user" ? "user" : "ai"));
+            conversationHistory = data.messages.slice(-20).map(item => ({ role: item.role, content: item.content }));
+            currentSessionId = sessionId;
+            currentSessionMode = data.session.mode;
+            modeSelect.value = data.session.mode;
+            technicalLevel.value = data.session.difficulty;
+            const isTechnical = modeSelect.value === "technical";
+            technicalLevel.hidden = !isTechnical;
+            levelLabel.hidden = !isTechnical;
+            dashboard.hidden = true;
+            status.textContent = `● Loaded saved ${data.session.mode} conversation`;
+        } catch (error) { status.textContent = error.message; }
+    }
+
+    document.getElementById("history-btn").addEventListener("click", showHistory);
+    document.getElementById("progress-btn").addEventListener("click", showProgress);
+    document.getElementById("new-session-btn").addEventListener("click", () => {
+        currentSessionId = null;
+        conversationHistory = [];
+        messages.innerHTML = "";
+        addMessage("New practice session started. What would you like to practise?", "ai");
+        dashboard.hidden = true;
+        status.textContent = "● New session ready";
+    });
+
+    function chooseAudioMimeType() {
+        const candidates = [
+            "audio/webm;codecs=opus",
+            "audio/webm",
+            "audio/mp4",
+            "audio/ogg;codecs=opus"
+        ];
+        for (const type of candidates) {
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported(type)) {
+                return type;
+            }
+        }
+        return "";
+    }
+
+    recordBtn.addEventListener("click", async () => {
+        try {
+            if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+                throw new Error("Audio recording is not supported in this browser. Use a recent Chrome or Edge browser.");
+            }
+
+            microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            audioChunks = [];
+
+            const mimeType = chooseAudioMimeType();
+            mediaRecorder = mimeType
+                ? new MediaRecorder(microphoneStream, { mimeType })
+                : new MediaRecorder(microphoneStream);
+
+            mediaRecorder.addEventListener("dataavailable", (event) => {
+                if (event.data && event.data.size > 0) audioChunks.push(event.data);
+            });
+
+            mediaRecorder.addEventListener("stop", async () => {
+                const blob = new Blob(audioChunks, {
+                    type: mediaRecorder.mimeType || "audio/webm"
+                });
+                await processVoice(blob);
+            }, { once: true });
+
+            mediaRecorder.start();
+            recordBtn.disabled = true;
+            stopBtn.disabled = false;
+            recordStatus.textContent = "Listening... Speak clearly in English.";
+        } catch (error) {
+            stopMicrophone();
+            recordStatus.textContent = "Microphone error: " + error.message;
+            recordBtn.disabled = false;
+            stopBtn.disabled = true;
+        }
+    });
+
+    stopBtn.addEventListener("click", () => {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+            stopBtn.disabled = true;
+            recordStatus.textContent = "Processing your recording...";
+            mediaRecorder.stop();
+        }
+    });
+
+    function stopMicrophone() {
+        if (microphoneStream) {
+            microphoneStream.getTracks().forEach(track => track.stop());
+            microphoneStream = null;
+        }
+    }
+
+    async function processVoice(audioBlob) {
+        try {
+            const extension = audioBlob.type.includes("mp4") ? "mp4"
+                : audioBlob.type.includes("ogg") ? "ogg" : "webm";
+
+            const formData = new FormData();
+            formData.append("audio", audioBlob, `recording.${extension}`);
+
+            const transcriptionResponse = await fetch("/api/transcribe", {
+                method: "POST",
+                body: formData
+            });
+            const transcriptionData = await transcriptionResponse.json();
+
+            if (!transcriptionResponse.ok) {
+                throw new Error(transcriptionData.detail || "Speech recognition failed.");
+            }
+
+            const spokenText = (transcriptionData.text || "").trim();
+            if (!spokenText) throw new Error("No speech was detected. Please try again.");
+
+            transcriptBox.hidden = false;
+            transcriptBox.textContent = "You said:\n" + spokenText;
+            recordStatus.textContent = "Your speech was transcribed. Asking your coach...";
+
+            const selectedMode = modeSelect.value;
+            const reply = await requestCoachReply(spokenText, selectedMode);
+            await ensureSession(spokenText);
+            await saveMessage("user", spokenText);
+            await saveMessage("assistant", reply, isInterviewComplete(spokenText, reply));
+            conversationHistory.push(
+                { role: "user", content: spokenText },
+                { role: "assistant", content: reply }
+            );
+            conversationHistory = conversationHistory.slice(-20);
+
+            replyBox.hidden = false;
+            replyBox.textContent = "AI Coach:\n" + reply;
+            addMessage("🎤 " + spokenText, "user");
+            addMessage(reply, "ai");
+
+            speakReply(reply);
+            recordStatus.textContent = "Practice turn completed. Record again when you're ready.";
+        } catch (error) {
+            recordStatus.textContent = error.message;
+        } finally {
+            stopMicrophone();
+            recordBtn.disabled = false;
+            stopBtn.disabled = true;
+        }
+    }
+
+    function speakReply(text) {
+        if (!("speechSynthesis" in window)) {
+            recordStatus.textContent += " Your browser does not support spoken replies.";
+            return;
+        }
+
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "en-US";
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+        window.speechSynthesis.speak(utterance);
+    }
+</script>
+</body>
+</html>
