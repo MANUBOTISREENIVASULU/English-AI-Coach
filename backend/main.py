@@ -338,8 +338,21 @@ def register(request: RegisterRequest):
                 (email, display_name, password_hash.hash(request.password), now_iso()),
             )
             user_id = cursor.fetchone()["id"]
-    except pg8000.dbapi.IntegrityError:
-        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    except pg8000.exceptions.DatabaseError as exc:
+        error_info = exc.args[0] if exc.args else {}
+
+        # PostgreSQL error code 23505 = unique violation
+        if (
+            isinstance(error_info, dict)
+            and error_info.get("C") == "23505"
+            and error_info.get("n") == "users_email_key"
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="An account with this email already exists. Please log in."
+            )
+
+        raise
     return {
         "access_token": create_access_token(user_id),
         "token_type": "bearer",
